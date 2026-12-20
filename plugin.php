@@ -18,8 +18,13 @@ yourls_add_action('pre_redirect', 'safe_redirect');
 yourls_add_action( 'plugins_loaded', 'safe_redirect_setting' );
 
 function safe_redirect($args) {
+    // Admin login redirects can use relative URLs that don't contain YOURLS_SITE.
+    if (yourls_is_admin()) {
+        return;
+    }
+
     $url = $args[0]; // The URL to redirect to
-    if (str_contains($args[0], YOURLS_SITE)) {
+    if (str_contains($url, YOURLS_SITE)) {
         return;
     }
 
@@ -44,8 +49,8 @@ function safe_redirect($args) {
         }
 
         if ($setting['relay_domain'] && $setting['relay_domain'] != $_SERVER['HTTP_HOST']) {
-            //redirect to relay domain
-            header('Location: ' . ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? $_SERVER['REQUEST_SCHEME']) . '://' . $setting['relay_domain'] . $_SERVER['REQUEST_URI']);
+            header('Location: ' . safe_redirect_relay_scheme() . '://' . $setting['relay_domain'] . $_SERVER['REQUEST_URI']);
+            exit;
         }
 
         // Prevent the default redirection
@@ -61,6 +66,19 @@ function safe_redirect($args) {
         die();
     }
     return;
+}
+
+function safe_redirect_relay_scheme() {
+    // Proxies may append protocols to a comma-separated list.
+    $forwarded = explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '', 2)[0];
+    foreach ([$forwarded, $_SERVER['REQUEST_SCHEME'] ?? ''] as $scheme) {
+        $scheme = strtolower(trim($scheme));
+        if ($scheme === 'http' || $scheme === 'https') {
+            return $scheme;
+        }
+    }
+
+    return yourls_is_ssl() ? 'https' : 'http';
 }
 
 // Add admin page
