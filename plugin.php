@@ -3,7 +3,7 @@
 Plugin Name: Safe Redirect
 Plugin URI: https://github.com/imydou/yourls-safe-redirect
 Description: A security reminder is displayed before redirecting long links, and custom ads can be inserted on the reminder page.
-Version: 1.0
+Version: 1.1
 Author: diku.tech
 Author URI: https://diku.tech/
 */
